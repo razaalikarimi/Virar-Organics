@@ -51,7 +51,7 @@ export function getAuthUserFromRequest(req: NextRequest): JwtPayload | null {
 export const cookieOptions = {
   name: COOKIE_NAME,
   httpOnly: true,          // Not accessible from JS — prevents XSS token theft
-  secure: process.env.NODE_ENV === "production",
+  secure: process.env.NODE_ENV === "production" && !process.env.APP_URL?.startsWith("http://localhost"),
   sameSite: "lax" as const, // Protects against CSRF while allowing navigation
   maxAge: 7 * 24 * 60 * 60, // 7 days in seconds
   path: "/",

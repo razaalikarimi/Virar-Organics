@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { getAuthUserFromRequest } from "@/lib/auth";
+import { getAuthUserFromRequestEdge } from "@/lib/auth-edge";
 
 /**
  * Middleware: enforce authentication and role-based routing.
  *
- * We use the lightweight `getAuthUserFromRequest` (reads cookie, verifies JWT)
- * rather than a DB call — middleware runs on every request and must be fast.
+ * Uses Edge-compatible Web Crypto JWT verification (`getAuthUserFromRequestEdge`)
+ * so `/checkout`, `/orders`, and `/admin` work reliably in Edge Runtime.
  * Full RBAC enforcement happens again in each API Route Handler (defence in depth).
  */
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const user = getAuthUserFromRequest(request);
+  const user = await getAuthUserFromRequestEdge(request);
 
   // ─── Admin routes: require ADMIN or SALES role ─────────────────────────────
   if (pathname.startsWith("/admin")) {
