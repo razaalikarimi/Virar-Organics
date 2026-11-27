@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { createOrder } from "@/lib/services/order.service";
-import { razorpay } from "@/lib/razorpay";
+import { getRazorpay } from "@/lib/razorpay";
 import { requireRole, AuthError } from "@/lib/auth";
 import { checkoutSchema } from "@/lib/validators";
 import { apiError, apiSuccess } from "@/lib/utils";
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Create Razorpay order (paise, INR)
-      const rzpOrder = await razorpay.orders.create({
+      const rzpOrder = await getRazorpay().orders.create({
         amount: totalPaise,
         currency: "INR",
         receipt: `vo_${Date.now()}`,

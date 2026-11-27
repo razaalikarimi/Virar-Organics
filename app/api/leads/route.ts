@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { createLeadSchema } from "@/lib/validators";
 import { apiError, apiSuccess, checkRateLimit } from "@/lib/utils";
@@ -65,7 +66,7 @@ export async function GET(req: NextRequest) {
   const endOfDay = new Date(now);
   endOfDay.setHours(23, 59, 59, 999);
 
-  const where: Parameters<typeof prisma.lead.findMany>[0]["where"] = {
+  const where: Prisma.LeadWhereInput = {
     ...(status && status !== "ALL" && { status: status as "NEW" | "CONTACTED" | "CONVERTED" | "LOST" }),
     ...(today && {
       followUpDate: { lte: endOfDay }, // include overdue (< today) and today

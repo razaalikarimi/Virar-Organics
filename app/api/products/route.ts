@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { productQuerySchema } from "@/lib/validators";
 import { apiError, apiSuccess } from "@/lib/utils";
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
   const skip = (page - 1) * limit;
 
   // Build where clause dynamically
-  const where: Parameters<typeof prisma.product.findMany>[0]["where"] = {
+  const where: Prisma.ProductWhereInput = {
     isActive: true,
     ...(category && {
       category: { slug: category },
