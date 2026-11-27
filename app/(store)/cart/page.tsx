@@ -131,7 +131,7 @@ export default function CartPage() {
                 <span>Total</span>
                 <span>{formatPaise(totalPaise)}</span>
               </div>
-              <Link href="/checkout" className="block">
+              <Link href="/checkout" prefetch={false} className="block">
                 <Button className="w-full bg-green-600 hover:bg-green-700 text-white gap-2">
                   Proceed to Checkout
                   <ArrowRight className="h-4 w-4" />

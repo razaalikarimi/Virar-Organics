@@ -22,7 +22,7 @@ export default function StoreLayout({
             <Link href="/enquiry" className="hover:text-green-700">
               Bulk Orders
             </Link>
-            <Link href="/orders" className="hover:text-green-700">
+            <Link href="/orders" prefetch={false} className="hover:text-green-700">
               My Orders
             </Link>
           </div>

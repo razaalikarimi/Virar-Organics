@@ -30,8 +30,9 @@ export async function getAuthUserFromRequestEdge(
       ["verify"]
     );
 
-    // Convert base64url signature to Uint8Array
-    const sigStr = atob(sigB64.replace(/-/g, "+").replace(/_/g, "/"));
+    // Convert base64url signature to Uint8Array (with proper padding)
+    const pad = (s: string) => s + "=".repeat((4 - (s.length % 4)) % 4);
+    const sigStr = atob(pad(sigB64.replace(/-/g, "+").replace(/_/g, "/")));
     const sigBytes = new Uint8Array(sigStr.length);
     for (let i = 0; i < sigStr.length; i++) {
       sigBytes[i] = sigStr.charCodeAt(i);
@@ -40,7 +41,9 @@ export async function getAuthUserFromRequestEdge(
     const valid = await crypto.subtle.verify("HMAC", key, sigBytes, data);
     if (!valid) return null;
 
-    const payloadJson = atob(payloadB64.replace(/-/g, "+").replace(/_/g, "/"));
+    const payloadBin = atob(pad(payloadB64.replace(/-/g, "+").replace(/_/g, "/")));
+    const payloadBytes = Uint8Array.from(payloadBin, (c) => c.charCodeAt(0));
+    const payloadJson = new TextDecoder().decode(payloadBytes);
     const payload = JSON.parse(payloadJson) as JwtPayload & { exp?: number };
 
     if (payload.exp && Date.now() >= payload.exp * 1000) {

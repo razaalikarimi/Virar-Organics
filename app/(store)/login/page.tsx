@@ -43,11 +43,11 @@ function LoginForm() {
       await refresh();
       toast.success(`Welcome back, ${data.user.name}!`);
       if (data.user.role === "ADMIN") {
-        router.push(redirect === "/" ? "/admin" : redirect);
+        window.location.href = redirect === "/" ? "/admin" : redirect;
       } else if (data.user.role === "SALES") {
-        router.push("/admin/leads");
+        window.location.href = "/admin/leads";
       } else {
-        router.push(redirect);
+        window.location.href = redirect;
       }
     } catch {
       setError("Network error. Please try again.");

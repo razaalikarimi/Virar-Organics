@@ -33,7 +33,7 @@ export function Navbar() {
               Bulk Order
             </Link>
             {user?.role !== "CUSTOMER" && user && (
-              <Link href="/admin" className="text-gray-600 hover:text-green-700 transition-colors">
+              <Link href="/admin" prefetch={false} className="text-gray-600 hover:text-green-700 transition-colors">
                 Admin
               </Link>
             )}
@@ -54,7 +54,7 @@ export function Navbar() {
             {/* Auth */}
             {user ? (
               <div className="hidden md:flex items-center gap-2">
-                <Link href="/orders">
+                <Link href="/orders" prefetch={false}>
                   <Button variant="ghost" size="sm" className="gap-1 text-gray-700">
                     <UserIcon className="h-4 w-4" />
                     {user.name.split(" ")[0]}

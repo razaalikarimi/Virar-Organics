@@ -47,7 +47,7 @@ export default function SignupPage() {
 
       await refresh();
       toast.success("Account created! Welcome to Virar Organics.");
-      router.push("/");
+      window.location.href = "/";
     } catch {
       setError("Network error. Please try again.");
     } finally {
