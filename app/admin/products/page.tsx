@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Plus, Pencil, Trash2, Boxes } from "lucide-react";
-import { formatPaise, rupeesToPaise, paiseToRupees } from "@/lib/utils";
+import { Plus, Pencil, Trash2, Boxes, History } from "lucide-react";
+import { formatPaise, formatDateTime, rupeesToPaise, paiseToRupees } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,6 +58,22 @@ export default function AdminProductsPage() {
   const [stockModalProduct, setStockModalProduct] = useState<Product | null>(null);
   const [delta, setDelta] = useState("5");
   const [reason, setReason] = useState("Restock from farm");
+
+  // Stock Movement History Modal
+  const [historyProduct, setHistoryProduct] = useState<string | null>(null);
+  const [movements, setMovements] = useState<
+    Array<{ id: string; delta: number; reason: string; createdAt: string }>
+  >([]);
+
+  const openHistory = async (p: Product) => {
+    setHistoryProduct(p.name);
+    setMovements([]);
+    const res = await fetch(`/api/admin/products/${p.id}`);
+    if (res.ok) {
+      const data = await res.json();
+      setMovements(data.product?.stockMovements ?? []);
+    }
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -236,6 +252,14 @@ export default function AdminProductsPage() {
                     >
                       <Boxes className="h-4 w-4 text-green-700" />
                     </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openHistory(p)}
+                      title="Stock movement history"
+                    >
+                      <History className="h-4 w-4 text-blue-600" />
+                    </Button>
                     <Button variant="ghost" size="sm" onClick={() => openEdit(p)} title="Edit">
                       <Pencil className="h-4 w-4 text-gray-600" />
                     </Button>
@@ -360,6 +384,43 @@ export default function AdminProductsPage() {
               Apply Stock Adjustment
             </Button>
           </form>
+        </DialogContent>
+      </Dialog>
+      {/* Stock Movement History Dialog */}
+      <Dialog
+        open={Boolean(historyProduct)}
+        onOpenChange={(open) => !open && setHistoryProduct(null)}
+      >
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Stock Audit Log: {historyProduct}</DialogTitle>
+          </DialogHeader>
+          {movements.length === 0 ? (
+            <p className="text-sm text-gray-500 py-4">No stock movements recorded yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {movements.map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between text-sm border-b pb-2 last:border-0"
+                >
+                  <div>
+                    <p className="font-medium text-gray-800">{m.reason}</p>
+                    <p className="text-xs text-gray-400">{formatDateTime(m.createdAt)}</p>
+                  </div>
+                  <Badge
+                    className={
+                      m.delta > 0
+                        ? "bg-green-100 text-green-800"
+                        : "bg-red-100 text-red-800"
+                    }
+                  >
+                    {m.delta > 0 ? `+${m.delta}` : m.delta}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

@@ -108,6 +108,51 @@ function LoginForm() {
               Create an account
             </Link>
           </p>
+
+          {/* One-click demo credential autofill for evaluators */}
+          <div className="mt-6 pt-4 border-t border-gray-100">
+            <p className="text-xs text-center text-gray-400 mb-2">
+              Quick Demo Fill (Test Accounts)
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-xs"
+                onClick={() => {
+                  setEmail("customer@virarorganics.test");
+                  setPassword("Customer@123");
+                }}
+              >
+                Customer
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-xs"
+                onClick={() => {
+                  setEmail("sales@virarorganics.test");
+                  setPassword("Sales@123");
+                }}
+              >
+                Sales
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-xs"
+                onClick={() => {
+                  setEmail("admin@virarorganics.test");
+                  setPassword("Admin@123");
+                }}
+              >
+                Admin
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
