@@ -66,12 +66,10 @@ export async function GET(req: NextRequest) {
   endOfDay.setHours(23, 59, 59, 999);
 
   const where: Parameters<typeof prisma.lead.findMany>[0]["where"] = {
-    ...(status && { status: status as "NEW" | "CONTACTED" | "CONVERTED" | "LOST" }),
+    ...(status && status !== "ALL" && { status: status as "NEW" | "CONTACTED" | "CONVERTED" | "LOST" }),
     ...(today && {
       followUpDate: { lte: endOfDay }, // include overdue (< today) and today
     }),
-    // SALES can only see their assigned leads
-    ...(user.role === "SALES" && { assignedToId: user.userId }),
   };
 
   const leads = await prisma.lead.findMany({

@@ -22,7 +22,7 @@ export async function GET(
 
   let user: Awaited<ReturnType<typeof requireRole>>;
   try {
-    user = await requireRole(["CUSTOMER", "ADMIN", "SALES"]);
+    user = await requireRole(["CUSTOMER", "ADMIN"]);
   } catch (e) {
     if (e instanceof AuthError) return apiError(e.message, e.status);
     return apiError("Authentication error", 401);

@@ -21,7 +21,14 @@ export function middleware(request: NextRequest) {
     if (user.role === "CUSTOMER") {
       return NextResponse.redirect(new URL("/", request.url));
     }
-    // SALES users can access admin layout but individual pages enforce further
+    // SALES can ONLY access /admin/leads and /admin/follow-ups
+    if (
+      user.role === "SALES" &&
+      !pathname.startsWith("/admin/leads") &&
+      !pathname.startsWith("/admin/follow-ups")
+    ) {
+      return NextResponse.redirect(new URL("/admin/leads", request.url));
+    }
   }
 
   // ─── Checkout and my-orders: require any authenticated user ───────────────

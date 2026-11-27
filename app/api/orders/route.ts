@@ -10,7 +10,7 @@ import { InsufficientStockError } from "@/lib/services/stock.service";
 export async function POST(req: NextRequest) {
   let user: Awaited<ReturnType<typeof requireRole>>;
   try {
-    user = await requireRole(["CUSTOMER", "ADMIN", "SALES"]);
+    user = await requireRole(["CUSTOMER", "ADMIN"]);
   } catch (e) {
     if (e instanceof AuthError)
       return apiError(e.message, e.status);
@@ -129,20 +129,28 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   let user: Awaited<ReturnType<typeof requireRole>>;
   try {
-    user = await requireRole(["CUSTOMER", "ADMIN", "SALES"]);
+    user = await requireRole(["CUSTOMER", "ADMIN"]);
   } catch (e) {
     if (e instanceof AuthError) return apiError(e.message, e.status);
     return apiError("Authentication error", 401);
   }
 
-  // Customers see only their own orders; admins see all
-  const where =
-    user.role === "CUSTOMER" ? { userId: user.userId } : {};
+  const url = new URL(req.url);
+  const statusFilter = url.searchParams.get("status");
+
+  // Customers see only their own orders; admins see all (with optional status filter)
+  const where = {
+    ...(user.role === "CUSTOMER" ? { userId: user.userId } : {}),
+    ...(statusFilter && statusFilter !== "ALL"
+      ? { status: statusFilter as "PENDING" | "PAID" | "SHIPPED" | "DELIVERED" | "CANCELLED" }
+      : {}),
+  };
 
   const orders = await prisma.order.findMany({
     where,
     orderBy: { createdAt: "desc" },
     include: {
+      user: { select: { name: true, email: true } },
       orderItems: {
         include: { product: { select: { slug: true, imageUrl: true } } },
       },

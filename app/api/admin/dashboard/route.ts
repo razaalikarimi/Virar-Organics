@@ -67,13 +67,13 @@ export async function GET() {
     // Monthly order counts for the chart (last 7 days)
     prisma.$queryRaw<Array<{ date: string; count: bigint; revenue: bigint }>>`
       SELECT 
-        DATE(created_at AT TIME ZONE 'Asia/Kolkata') as date,
+        TO_CHAR("createdAt" AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') as date,
         COUNT(*) as count,
-        COALESCE(SUM(total_amount_paise), 0) as revenue
+        COALESCE(SUM("totalAmountPaise"), 0) as revenue
       FROM "Order"
-      WHERE created_at >= NOW() - INTERVAL '7 days'
+      WHERE "createdAt" >= NOW() - INTERVAL '7 days'
         AND status NOT IN ('CANCELLED')
-      GROUP BY DATE(created_at AT TIME ZONE 'Asia/Kolkata')
+      GROUP BY TO_CHAR("createdAt" AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD')
       ORDER BY date ASC
     `,
   ]);

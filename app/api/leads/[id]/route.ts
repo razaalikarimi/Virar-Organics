@@ -32,11 +32,6 @@ export async function GET(
 
   if (!lead) return apiError("Lead not found", 404);
 
-  // SALES can only view their own leads
-  if (user.role === "SALES" && lead.assignedToId !== user.userId) {
-    return apiError("Not found", 404);
-  }
-
   return apiSuccess({ lead });
 }
 
