@@ -14,9 +14,11 @@
 4. **Stabilize & Mitigate**: Scale compute/concurrency, add CDN/edge caching for read-heavy catalog pages (`GET /api/products`), and verify recovery with synthetic health checks.
 5. **Communicate & Prevent**: Notify the client once stable, write a blameless post-mortem, and set up UptimeRobot + Sentry alerts so downtime is caught before customers report it.
 
-## c) What I did not finish & what I would improve
-- **Not finished / Live external wiring**: Because this environment has no Neon/Razorpay credentials configured, live DB migration/seeding against Neon, live Razorpay Checkout UI testing, and live `concurrency-test.ts` execution against a running DB are left for the final deployment step (all unit/integration tests for stock atomicity, webhook idempotency, RBAC, and cancellation stock return pass locally).
-- **What I would improve next**:
-  1. Replace the in-memory rate limiter in `lib/utils.ts` with **Upstash Redis** so limits persist across serverless instances.
-  2. Add transactional **email/WhatsApp order confirmations** (e.g., Resend) and a customer-facing **order cancellation** button for `PENDING` orders.
-  3. Add **Playwright E2E tests** and structured logging (Pino + Sentry) for production observability.
+## c) What I did not finish & what I would improve with more time
+- **What I did not finish**:
+  - **Pro-tier 15-min Vercel Cron**: Vercel's free Hobby plan limits built-in cron jobs to once daily (`0 0 * * *`), so `/api/cron/expire-orders` runs daily on Vercel Cron (an external free cron like cron-job.org can hit it every 15 minutes with `CRON_SECRET`).
+  - **Customer self-service cancel & automated notifications**: Only Admin can cancel orders right now, and order/enquiry emails or WhatsApp alerts are not wired yet.
+- **What I would improve with more time**:
+  1. Replace the in-memory rate limiter in `lib/utils.ts` with **Upstash Redis** so rate limits persist across serverless instances.
+  2. Add transactional **email/WhatsApp notifications** (Resend / WhatsApp Cloud API) on order confirmation and status updates, plus a customer **Cancel Order** button for `PENDING` orders.
+  3. Add **Playwright E2E tests** and structured error tracking (**Sentry**).
