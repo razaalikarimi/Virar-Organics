@@ -1,0 +1,204 @@
+// Prisma schema for Virar Organics
+// Using PostgreSQL (Neon/Supabase) with explicit enum types for type safety.
+// All monetary values stored as Int (paise) to avoid floating-point rounding.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SALES
+  CUSTOMER
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  COD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  CONVERTED
+  LOST
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now())
+
+  orders        Order[]
+  assignedLeads Lead[]     @relation("AssignedLeads")
+  leadNotes     LeadNote[]
+
+  @@index([email])
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String
+  // Price in paise (₹1 = 100 paise) — avoids float rounding issues
+  priceInPaise Int
+  stock       Int      @default(0)
+  categoryId  String
+  imageUrl    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  category       Category        @relation(fields: [categoryId], references: [id])
+  orderItems     OrderItem[]
+  leads          Lead[]
+  stockMovements StockMovement[]
+
+  @@index([slug])
+  @@index([categoryId])
+  @@index([isActive])
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  userId        String
+  status        OrderStatus   @default(PENDING)
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus @default(PENDING)
+  // Total in paise
+  totalAmountPaise Int
+
+  // Shipping address snapshot (embedded, no foreign key — address can change later)
+  shippingName    String
+  shippingPhone   String
+  shippingAddress String
+  shippingCity    String
+  shippingPincode String
+
+  // Razorpay identifiers — UNIQUE enforces idempotency at DB level (Problem 2, layer c)
+  razorpayOrderId   String? @unique
+  razorpayPaymentId String? @unique
+
+  // Guard against double stock restoration on cancellation (Problem 1)
+  stockRestored Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  user       User        @relation(fields: [userId], references: [id])
+  orderItems OrderItem[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([razorpayOrderId])
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  productId      String
+  // Snapshot product name in case product changes later
+  nameSnapshot   String
+  priceAtPurchase Int   // paise at time of purchase
+  quantity        Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Lead {
+  id          String     @id @default(cuid())
+  name        String
+  phone       String
+  email       String?
+  productId   String?
+  productName String     // Always store name in case product is deleted
+  quantity    Int        @default(1)
+  message     String?
+  status      LeadStatus @default(NEW)
+  followUpDate DateTime?
+  assignedToId String?
+  createdAt   DateTime   @default(now())
+
+  product    Product?   @relation(fields: [productId], references: [id])
+  assignedTo User?      @relation("AssignedLeads", fields: [assignedToId], references: [id])
+  notes      LeadNote[]
+
+  @@index([status])
+  @@index([followUpDate])
+  @@index([assignedToId])
+}
+
+model LeadNote {
+  id        String   @id @default(cuid())
+  leadId    String
+  authorId  String
+  note      String
+  createdAt DateTime @default(now())
+
+  lead   Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([leadId])
+}
+
+// Idempotency store for Razorpay webhooks (Problem 2, layer a)
+// UNIQUE on eventId prevents double-processing
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String   @default("razorpay")
+  eventId     String   @unique // x-razorpay-event-id header value
+  eventType   String
+  payload     Json
+  processedAt DateTime @default(now())
+
+  @@index([eventId])
+}
+
+// Audit log for every stock change — helps debug overselling post-mortems
+model StockMovement {
+  id        String   @id @default(cuid())
+  productId String
+  delta     Int      // negative = stock consumed, positive = restored
+  reason    String   // e.g. "ORDER_PLACED", "ORDER_CANCELLED", "ADMIN_ADJUST"
+  orderId   String?
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@index([createdAt])
+}
