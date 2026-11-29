@@ -8,5 +8,12 @@ export async function GET() {
       _count: { select: { products: { where: { isActive: true } } } },
     },
   });
-  return apiSuccess({ categories });
+  return Response.json(
+    { categories },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    }
+  );
 }

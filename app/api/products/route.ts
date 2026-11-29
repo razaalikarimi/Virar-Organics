@@ -43,14 +43,21 @@ export async function GET(req: NextRequest) {
     prisma.product.count({ where }),
   ]);
 
-  return apiSuccess({
-    products,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit),
-      hasMore: skip + limit < total,
+  return Response.json(
+    {
+      products,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasMore: skip + limit < total,
+      },
     },
-  });
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=15, stale-while-revalidate=60",
+      },
+    }
+  );
 }
